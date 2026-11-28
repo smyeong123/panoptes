@@ -51,6 +51,8 @@ When two sessions, or two subagents of one session, edit the same file within 10
 
 Both Claude edits (Edit/Write/MultiEdit/NotebookEdit) and Codex `apply_patch` count.
 
+A session that `/clear` started counts as the same editor as the session it replaced, so editing a file again after `/clear` doesn't raise a warning.
+
 ## Theme and language
 
 - Light mode is the office by day. Dark mode is the office at night, with city lights, glowing screens and floor lamps. All colors are CSS variables in `src/styles.css`.
