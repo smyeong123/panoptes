@@ -26,4 +26,18 @@ describe('gitSnapshot', () => {
     expect(g).toMatchObject({ branch: 'trunk', dirty: 1, ahead: 0, behind: 0, head: { subject: 'first commit' } });
     expect(g?.head?.sha).toHaveLength(7);
   });
+
+  // 저장소 설정의 core.fsmonitor 명령은 git status가 실행한다. Panoptes는 그걸 따르면 안 된다.
+  it.skipIf(process.platform === 'win32')('저장소에 설정된 fsmonitor 명령을 실행하지 않는다', async () => {
+    const marker = path.join(dir, 'fsmonitor-ran');
+    const hook = path.join(dir, 'fsmonitor.sh');
+    fs.writeFileSync(hook, `#!/bin/sh\ntouch "${marker}"\n`, { mode: 0o755 });
+    run('config', 'core.fsmonitor', hook);
+    try {
+      expect(await gitSnapshot(dir)).toMatchObject({ branch: 'trunk' });
+      expect(fs.existsSync(marker)).toBe(false);
+    } finally {
+      run('config', '--unset', 'core.fsmonitor');
+    }
+  });
 });

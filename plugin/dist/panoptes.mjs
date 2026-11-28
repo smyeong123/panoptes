@@ -63,15 +63,31 @@ var PATTERNS = [
   ["private-key", /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g],
   ["aws-key", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g],
   ["github-token", /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/g],
+  ["gitlab-token", /\bglpat-[A-Za-z0-9_.-]{20,}/g],
   ["slack-token", /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g],
+  ["slack-webhook", /\bhttps:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]+/g],
+  // Stripe는 하이픈이 아니라 밑줄을 쓴다: sk_live_…, rk_test_…, whsec_…
+  ["stripe-key", /\b(?:(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{24,})\b/g],
   ["api-key", /\b(?:sk|pk|rk)-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b/g],
-  ["google-key", /\bAIza[0-9A-Za-z_-]{35}\b/g],
+  ["npm-token", /\bnpm_[A-Za-z0-9]{36}\b/g],
+  ["huggingface-token", /\bhf_[A-Za-z0-9]{30,}\b/g],
+  // 끝 글자가 '-'일 수 있어 \b 대신 뒤에 키 글자가 더 없는지만 본다
+  ["google-key", /\bAIza[0-9A-Za-z_-]{35}(?![\w-])/g],
+  ["google-oauth", /\bya29\.[0-9A-Za-z_-]{20,}/g],
+  ["sendgrid-key", /\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/g],
   ["jwt", /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g],
   ["bearer", /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{16,}/gi],
+  // Authorization: token …(GitHub), 스킴 없이 키만 넣는 API도 있다. 이미 가린 값과 숫자 없는 낱말(산문)은 건너뛴다.
+  ["auth-header", /\b(Authorization["']?\s*:\s*["']?(?:[A-Za-z]+\s+)?)(?!\[REDACTED)(?=[^\s'"]*\d)[^\s'"]{8,}/gi],
   ["url-credentials", /(\b[a-z][a-z0-9+.-]*:\/\/)[^\s:@/]+:[^\s@/]+@/gi],
+  // mysql -p<비밀번호>. -p 뒤에 띄어 쓰면 비밀번호를 묻는 옵션이라 남긴다.
+  // 옵션 길이를 묶어 둔다. 안 묶으면 mysql이 여러 번 나오는 긴 글에서 제곱으로 느려진다.
+  ["mysql-password", /(\bmysql(?:dump|admin|sh)?\b[^\n|;&]{0,200}?\s-p)("[^"\n]*"|'[^'\n]*'|[^\s'"]+)/g],
+  // KEY=값, KEY: 값, "key": "값"(JSON), x-api-key: 값(헤더). TOKENS(max_tokens 같은 토큰 수)는 뺀다.
+  // 이름 앞뒤 길이를 묶어 둔다. 안 묶으면 하이픈이 섞인 긴 base64url에서 되짚기가 제곱으로 늘어난다.
   [
     "assignment",
-    /\b([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|APIKEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*([=:])\s*("[^"\n]*"|'[^'\n]*'|[^\s'"]+)/gi
+    /\b([A-Z0-9_-]{0,40}(?:PASSWORD|PASSWD|SECRET|TOKEN(?!S)|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY)[A-Z0-9_-]{0,40})(["']?\s*[=:]\s*)("[^"\n]*"|'[^'\n]*'|[^\s'"]+)/gi
   ]
 ];
 function redact(text) {
@@ -80,6 +96,7 @@ function redact(text) {
     out = out.replace(re, (...m) => {
       if (name === "bearer") return `${m[1]} [REDACTED]`;
       if (name === "url-credentials") return `${m[1]}[REDACTED]@`;
+      if (name === "auth-header" || name === "mysql-password") return `${m[1]}[REDACTED]`;
       if (name === "assignment") return `${m[1]}${m[2]}[REDACTED]`;
       return `[REDACTED:${name}]`;
     });
@@ -442,6 +459,24 @@ function parseCodexLine(line, agent = "main") {
 var COLLISION_WINDOW_MS = 10 * 6e4;
 var TAIL_BYTES = 256 * 1024;
 var EDIT_TOOLS = /* @__PURE__ */ new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+var CLEAR_MARK = "<command-name>/clear</command-name>";
+var OPENING_BYTES = 1024 * 1024;
+var CLEAR_SLACK_MS = 5e3;
+function clearedAt(lines) {
+  for (const line of lines.split("\n")) {
+    if (!line.includes('"user"') && !line.includes('"assistant"')) continue;
+    let o;
+    try {
+      o = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (o?.type === "assistant") return null;
+    if (o?.type !== "user" || o.isMeta) continue;
+    return line.includes(CLEAR_MARK) ? Date.parse(o.timestamp) || null : null;
+  }
+  return void 0;
+}
 function editsFromText(text, cwd = "") {
   const out = [];
   for (const line of text.split("\n")) {
@@ -470,7 +505,15 @@ function editsFromText(text, cwd = "") {
   }
   return out;
 }
-function findCollisions(editors, now, windowMs = COLLISION_WINDOW_MS) {
+function findCollisions(editors, now, windowMs = COLLISION_WINDOW_MS, follows = /* @__PURE__ */ new Map()) {
+  const lineage = (key) => {
+    const seen = /* @__PURE__ */ new Set();
+    while (follows.has(key) && !seen.has(key)) {
+      seen.add(key);
+      key = follows.get(key);
+    }
+    return key;
+  };
   const byPath = /* @__PURE__ */ new Map();
   for (const e of editors) {
     const latest = /* @__PURE__ */ new Map();
@@ -485,7 +528,15 @@ function findCollisions(editors, now, windowMs = COLLISION_WINDOW_MS) {
     }
   }
   const out = [];
-  for (const [p, list] of byPath) {
+  for (const [p, all] of byPath) {
+    const newest = /* @__PURE__ */ new Map();
+    for (const x of all) {
+      const key = `${x.dir}/${x.id}`;
+      const root = lineage(key);
+      const cur = newest.get(root);
+      if (!cur || x.ts > cur.ts) newest.set(root, { key, ts: x.ts });
+    }
+    const list = all.filter((x) => newest.get(lineage(`${x.dir}/${x.id}`))?.key === `${x.dir}/${x.id}`);
     const sessions = new Set(list.map((x) => `${x.dir}/${x.id}`));
     const subsBySession = /* @__PURE__ */ new Map();
     for (const x of list) {
@@ -498,16 +549,23 @@ function findCollisions(editors, now, windowMs = COLLISION_WINDOW_MS) {
   }
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
-function readTail(file, size) {
-  const start = Math.max(0, size - TAIL_BYTES);
-  const buf = Buffer.alloc(size - start);
+function readRange(file, start, end) {
+  const buf = Buffer.alloc(Math.max(0, end - start));
   const fd = fs.openSync(file, "r");
   try {
-    fs.readSync(fd, buf, 0, buf.length, start);
+    let read = 0;
+    while (read < buf.length) {
+      const n = fs.readSync(fd, buf, read, buf.length - read, start + read);
+      if (n <= 0) break;
+      read += n;
+    }
+    return buf.subarray(0, read);
   } finally {
     fs.closeSync(fd);
   }
-  return buf.toString("utf8");
+}
+function readTail(file, size) {
+  return readRange(file, Math.max(0, size - TAIL_BYTES), size).toString("utf8");
 }
 var CollisionTracker = class {
   constructor(sessionFile2) {
@@ -515,6 +573,7 @@ var CollisionTracker = class {
   }
   sessionFile;
   cache = /* @__PURE__ */ new Map();
+  openings = /* @__PURE__ */ new Map();
   load(file, agent, now, cwd = "") {
     let st;
     try {
@@ -535,9 +594,54 @@ var CollisionTracker = class {
     this.cache.set(file, c);
     return c;
   }
+  /** 본 기록이 /clear로 시작했으면 그 시각. 앞부분을 새로 써진 만큼만 이어서 읽는다. */
+  clearStart(file, size) {
+    let o = this.openings.get(file);
+    if (!o) this.openings.set(file, o = { scanned: 0, at: void 0 });
+    if (size < o.scanned) Object.assign(o, { scanned: 0, at: void 0 });
+    const end = Math.min(size, OPENING_BYTES);
+    if (o.at === void 0 && o.scanned < end) {
+      try {
+        const buf = readRange(file, o.scanned, end);
+        const cut = buf.lastIndexOf(10);
+        if (cut >= 0) {
+          o.at = clearedAt(buf.subarray(0, cut).toString("utf8"));
+          o.scanned += cut + 1;
+        }
+      } catch {
+      }
+      if (o.at === void 0 && end === OPENING_BYTES) o.at = null;
+    }
+    return o.at ?? null;
+  }
+  /**
+   * /clear로 시작한 세션 → 그 바로 앞 세션. 기록에는 앞 세션을 가리키는 값이 없어서 시각으로 짝을 찾는다.
+   * 앞 세션은 /clear 직후에 마지막 줄이 붙으므로, 같은 층에서 /clear 뒤 5초 안까지 기록된 세션 중
+   * 마지막 기록이 /clear 시각에 가장 가까운 것을 고른다. 그래야 옆에서 돌던 세션이나 동시에 한 /clear와 헷갈리지 않는다.
+   */
+  follows(floors, now) {
+    const out = /* @__PURE__ */ new Map();
+    for (const f of floors) {
+      const claude = f.sessions.filter((s) => s.source !== "codex");
+      for (const s of claude) {
+        if (now - s.mtime > COLLISION_WINDOW_MS) continue;
+        const main = this.sessionFile(f.dir, s.id);
+        const at = this.clearStart(main, s.size);
+        if (at === null) continue;
+        let prev;
+        for (const o of claude) {
+          if (o === s || o.mtime > at + CLEAR_SLACK_MS) continue;
+          if (!prev || Math.abs(o.mtime - at) < Math.abs(prev.mtime - at)) prev = o;
+        }
+        if (prev) out.set(`${f.dir}/${s.id}`, `${f.dir}/${prev.id}`);
+      }
+    }
+    return out;
+  }
   update(floors, now = Date.now()) {
     const editors = [];
     const seen = /* @__PURE__ */ new Set();
+    const follows = this.follows(floors, now);
     for (const f of floors) {
       for (const s of f.sessions) {
         if (now - s.mtime > COLLISION_WINDOW_MS) continue;
@@ -560,7 +664,8 @@ var CollisionTracker = class {
       }
     }
     for (const k of this.cache.keys()) if (!seen.has(k)) this.cache.delete(k);
-    return findCollisions(editors, now);
+    for (const k of this.openings.keys()) if (!seen.has(k)) this.openings.delete(k);
+    return findCollisions(editors, now, COLLISION_WINDOW_MS, follows);
   }
 };
 function subagentKey(file, name) {
@@ -591,11 +696,12 @@ import path2 from "node:path";
 // server/git.ts
 import { execFile } from "node:child_process";
 import fs2 from "node:fs";
+var SAFE_CONFIG = ["-c", "core.fsmonitor=false"];
 function git(cwd, args) {
   return new Promise((resolve, reject) => {
     execFile(
       "git",
-      args,
+      [...SAFE_CONFIG, ...args],
       { cwd, timeout: 5e3, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" } },
       (err, stdout) => err ? reject(err) : resolve(stdout)
     );
@@ -1251,7 +1357,7 @@ var OfficeHub = class {
 // package.json
 var package_default = {
   name: "panoptes-office",
-  version: "0.2.0",
+  version: "0.2.1",
   description: "An isometric office that moves along with your Claude Code sessions.",
   keywords: [
     "claude-code",
