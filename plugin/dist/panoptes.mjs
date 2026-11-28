@@ -591,11 +591,12 @@ import path2 from "node:path";
 // server/git.ts
 import { execFile } from "node:child_process";
 import fs2 from "node:fs";
+var SAFE_CONFIG = ["-c", "core.fsmonitor=false"];
 function git(cwd, args) {
   return new Promise((resolve, reject) => {
     execFile(
       "git",
-      args,
+      [...SAFE_CONFIG, ...args],
       { cwd, timeout: 5e3, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" } },
       (err, stdout) => err ? reject(err) : resolve(stdout)
     );
