@@ -1357,7 +1357,7 @@ var OfficeHub = class {
 // package.json
 var package_default = {
   name: "panoptes-office",
-  version: "0.2.0",
+  version: "0.2.1",
   description: "An isometric office that moves along with your Claude Code sessions.",
   keywords: [
     "claude-code",
