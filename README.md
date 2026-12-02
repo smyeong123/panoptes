@@ -10,7 +10,7 @@ An isometric office that moves along with your Claude Code sessions.
 
 </div>
 
-<img src="docs/images/demo-agents.gif" alt="Claude splits a task, phones three subagents who arrive by elevator, work in the Library and Server Room, report back and head home">
+<img src="docs/images/demo-agents.gif" alt="Claude splits a task, phones three subagents who arrive by elevator, work in the Library and Server Room, report back and head home, while the activity log lists each call">
 
 Panoptes shows what your AI coding agents are doing as you work. It reads the session logs that Claude Code and Codex CLI write on your machine, then animates characters in a small isometric office to match.
 
@@ -18,6 +18,7 @@ Panoptes shows what your AI coding agents are doing as you work. It reads the se
 - **Subagents arrive by elevator.** They work alongside Claude, report back, and go home when they finish. Codex runs that Claude starts show up as subagents too.
 - **One floor per project.** Each floor shows that project's git branch and status, plus a store for each session.
 - **Same-file warnings.** You get an alert when two sessions edit the same file at the same time.
+- **Activity log.** A list beside the office shows each tool call with its target, how long it took and whether it failed.
 - **Light and dark themes**, with Korean and English UI.
 
 | Thinking | A command failed |

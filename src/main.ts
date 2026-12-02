@@ -1,7 +1,9 @@
 import type { Collision, FloorInfo, ServerMessage } from '../shared/events.ts';
+import { ActivityFeed } from './render/activity.ts';
 import { ago, Directory, FloorNumbers, gitSummary, isActive } from './render/directory.ts';
 import { Scene } from './render/scene.ts';
 import { initLang, t } from './i18n.ts';
+import { ActivityLog } from './state/activity.ts';
 import { Office } from './state/office.ts';
 import { initTheme } from './theme.ts';
 import './styles.css';
@@ -17,11 +19,14 @@ initTheme();
 // 방 이름표가 Scene을 만들 때 그려지므로 그 전에 언어를 정한다
 initLang(() => {
   scene.relabel();
+  feed.relabel();
   refreshDirectory();
 });
 
 const office = new Office();
+const activity = new ActivityLog();
 const scene = new Scene($('#stage'));
+const feed = new ActivityFeed($('#activity'));
 const nums = new FloorNumbers();
 let floors: FloorInfo[] = [];
 let current: Current | null = null;
@@ -88,15 +93,24 @@ function onMessage(msg: ServerMessage) {
   if (msg.session !== key(current)) return;
   if (msg.t === 'replay') {
     office.reset(msg.source);
+    activity.reset(msg.source);
     scene.clearCharacters();
-    for (const ev of msg.events) office.apply(ev, ev.ts);
+    feed.clear();
+    for (const ev of msg.events) {
+      office.apply(ev, ev.ts);
+      activity.apply(ev);
+    }
     office.snap(Date.now());
+    feed.sync(activity, Date.now(), false);
     // 재생이 사무실을 비우므로 이미 알고 있는 충돌 말풍선을 다시 띄운다
     for (const c of collisions) if (mine(c).length) flag(c);
     return;
   }
   const now = Date.now();
-  for (const ev of msg.events) office.apply(ev, now);
+  for (const ev of msg.events) {
+    office.apply(ev, now);
+    activity.apply(ev);
+  }
 }
 
 /** /clear 등으로 같은 층에 새 세션이 생겨 움직이기 시작하면 그쪽으로 따라간다 */
@@ -247,6 +261,7 @@ function frame(t: number) {
   office.tick(now, dt);
   office.sweep(now);
   scene.render(office, now);
+  feed.tick(activity, now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

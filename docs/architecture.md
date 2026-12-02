@@ -19,7 +19,7 @@ Panoptes is a small Node server plus a browser app. The server tails local agent
    server/bridge.ts   OfficeHub: SSE at /api/stream, collision checks every 1 s
             │
             ▼  (Server-Sent Events)
-   src/main.ts → src/state/office.ts → src/render/*
+   src/main.ts → src/state/office.ts + src/state/activity.ts → src/render/*
 ```
 
 The event types shared by server and client are defined in `shared/events.ts`.
@@ -46,8 +46,9 @@ The event types shared by server and client are defined in `shared/events.ts`.
 | `shared/events.ts` | Event and message types shared by server and client |
 | `shared/rooms.ts` | Tool name → room mapping |
 | `src/state/office.ts` | Agent state machine: movement, poses, bubbles, subagent lifecycle |
+| `src/state/activity.ts` | Activity log: the session's tool calls and prompts, newest first, with duration and result |
 | `src/layout.ts` | Room and spot positions on the floor |
-| `src/render/*` | Isometric SVG building, 3D-ish characters, floor directory, motion |
+| `src/render/*` | Isometric SVG building, 3D-ish characters, floor directory, activity feed, motion |
 | `src/i18n.ts`, `src/theme.ts` | Language and theme toggles |
 
 ## Floors, stores and sessions

@@ -20,6 +20,7 @@ Each tool call sends the character to a room. The mapping lives in `shared/rooms
 
 - **Thinking:** Claude rests its chin on a hand, and the thinking summary shows in a cloud bubble. An empty summary shows just "…".
 - **Tool failure:** Claude breaks into a cold sweat and shows a red bubble.
+- Speech bubbles and name tags are drawn above the building, so furniture and room signs never cover them.
 
 ## Subagents
 
@@ -39,6 +40,21 @@ Each tool call sends the character to a room. The mapping lives in `shared/rooms
 - Floors with recent activity light up green. Click a floor to ride the elevator there.
 - When `/clear` starts a new session on the same floor, the view follows it. Click a store to pin that session instead.
 - Each floor shows its git state under the name: `⎇ branch · ●uncommitted · ↑ahead ↓behind`. Hover it to see the last commit subject.
+
+## Activity log
+
+The lower half of the left panel lists what the session you're watching has done, newest first:
+
+<img src="images/activity-log.jpg" width="263" alt="Activity log: TodoWrite running, finished Bash, Edit and Read calls with durations, Plan, General and Explore chips on subagent calls, and a failed test run in red with its error">
+
+- one row per tool call, with the room's icon, the tool name and its target (a file name, a search pattern, a command's description),
+- a spinner and a running timer while the call is in progress, then ✓ or ✕ with how long it took,
+- the first lines of the error under a failed call,
+- a chip on calls a subagent made, with the same name and outfit color as that subagent's name tag,
+- the subagent type and its task on `Agent` calls, and progress (`1/3 · current item`) on `TodoWrite`,
+- your prompts, so you can see which request each run of calls belongs to.
+
+The header counts the calls still running. A call that never got a result is closed when its turn ends. The log keeps the last 80 rows and starts over when you switch sessions. It's hidden on screens narrower than 720 px to leave room for the office.
 
 ## Same-file warning
 
