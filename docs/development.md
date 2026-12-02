@@ -12,6 +12,7 @@ The tests use [Vitest](https://vitest.dev/) and run in Node with no browser. Run
 | `test/parseCodex.test.ts` | Codex rollout lines → events |
 | `test/codexLink.test.ts` | Matching Codex rollouts to Claude hand-offs |
 | `test/office.test.ts` | The agent state machine in `src/state/office.ts` |
+| `test/activity.test.ts` | The activity log in `src/state/activity.ts`: order, durations, subagent chips, closing at turn end |
 | `test/collisions.test.ts` | Edit extraction and same-file collision detection |
 | `test/redact.test.ts` | Secret masking |
 | `test/git.test.ts` | `gitSnapshot` on a temporary repo (branch, uncommitted, ahead/behind) |

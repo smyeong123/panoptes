@@ -41,6 +41,19 @@ Each tool call sends the character to a room. The mapping lives in `shared/rooms
 - When `/clear` starts a new session on the same floor, the view follows it. Click a store to pin that session instead.
 - Each floor shows its git state under the name: `⎇ branch · ●uncommitted · ↑ahead ↓behind`. Hover it to see the last commit subject.
 
+## Activity log
+
+The lower half of the left panel lists what the session you're watching has done, newest first:
+
+- one row per tool call, with the room's icon, the tool name and its target (a file name, a search pattern, a command's description),
+- a spinner and a running timer while the call is in progress, then ✓ or ✕ with how long it took,
+- the first lines of the error under a failed call,
+- a colored chip with the subagent type on calls a subagent made, matching that subagent's outfit,
+- the subagent type and its task on `Agent` calls, and progress (`1/3 · current item`) on `TodoWrite`,
+- your prompts, so you can see which request each run of calls belongs to.
+
+The header counts the calls still running. A call that never got a result is closed when its turn ends. The log keeps the last 80 rows and starts over when you switch sessions. It's hidden on screens narrower than 720 px to leave room for the office.
+
 ## Same-file warning
 
 When two sessions, or two subagents of one session, edit the same file within 10 minutes:
