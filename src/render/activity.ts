@@ -24,6 +24,9 @@ interface Row {
   li: HTMLLIElement;
   cls: string;
   html: string;
+  // 경과 시간은 따로 고친다. 줄 전체를 다시 쓰면 도는 표시(.spin)가 매번 처음부터 다시 돈다.
+  dur: HTMLElement | null;
+  durText: string;
 }
 
 function iconOf(e: ActivityEntry): string {
@@ -97,7 +100,7 @@ export class ActivityFeed {
           li.classList.add('fresh');
           li.addEventListener('animationend', () => li.classList.remove('fresh'), { once: true });
         }
-        row = { li, cls: '', html: '' };
+        row = { li, cls: '', html: '', dur: null, durText: '' };
         this.rows.set(e.id, row);
       }
       const status = statusOf(e);
@@ -107,10 +110,17 @@ export class ActivityFeed {
         const fresh = row.li.classList.contains('fresh');
         row.li.className = cls + (fresh ? ' fresh' : '');
       }
-      const html = this.rowHtml(e, status, now);
+      const html = this.rowHtml(e, status);
       if (row.html !== html) {
         row.html = html;
         row.li.innerHTML = html;
+        row.dur = row.li.querySelector('.act-dur');
+        row.durText = '';
+      }
+      const dur = e.kind === 'prompt' ? ago(now - e.start) : duration((e.end ?? now) - e.start);
+      if (row.dur && row.durText !== dur) {
+        row.durText = dur;
+        row.dur.textContent = dur;
       }
       const want: ChildNode | null = prev ? prev.nextSibling : this.list.firstChild;
       if (want !== row.li) this.list.insertBefore(row.li, want);
@@ -128,10 +138,11 @@ export class ActivityFeed {
     count.hidden = !n;
   }
 
-  private rowHtml(e: ActivityEntry, status: string, now: number): string {
+  /** 시간을 뺀 줄 내용. 시간은 .act-dur에 sync가 따로 쓴다. */
+  private rowHtml(e: ActivityEntry, status: string): string {
     const icon = `<span class="act-icon" aria-hidden="true">${iconOf(e)}</span>`;
     if (e.kind === 'prompt') {
-      return `${icon}<div class="act-main"><div class="act-text" title="${esc(e.text)}">${esc(e.text)}</div></div><span class="act-time">${ago(now - e.start)}</span>`;
+      return `${icon}<div class="act-main"><div class="act-text" title="${esc(e.text)}">${esc(e.text)}</div></div><span class="act-time"><span class="act-dur"></span></span>`;
     }
     // 캐릭터 이름표와 같은 이름·옷 색 (general-purpose → General)
     const chip = (type: string) => {
@@ -145,7 +156,6 @@ export class ActivityFeed {
     const label = e.label ? `<span class="act-label">${esc(e.label)}</span>` : '';
     const err = e.error && e.errText ? `<div class="act-errtext">${esc(e.errText)}</div>` : '';
     const mark = status === 'running' ? '<span class="spin" aria-hidden="true"></span>' : `<span class="mark">${status === 'err' ? '✕' : '✓'}</span>`;
-    const time = duration((e.end ?? now) - e.start);
-    return `${icon}<div class="act-main" title="${esc(`${e.name} ${e.label}`.trim())}"><div class="act-line">${who}<b class="act-name">${esc(name)}</b>${target}${label}</div>${err}</div><span class="act-time">${mark}${time}</span>`;
+    return `${icon}<div class="act-main" title="${esc(`${e.name} ${e.label}`.trim())}"><div class="act-line">${who}<b class="act-name">${esc(name)}</b>${target}${label}</div>${err}</div><span class="act-time">${mark}<span class="act-dur"></span></span>`;
   }
 }
