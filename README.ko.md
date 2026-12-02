@@ -10,7 +10,7 @@ Claude Code 세션을 따라 움직이는 아이소메트릭 사무실
 
 </div>
 
-<img src="docs/images/demo-agents.gif" alt="Claude가 일을 나눠 서브에이전트 셋에게 전화하고, 엘리베이터로 온 서브에이전트들이 자료실과 서버실에서 일한 뒤 보고하고 퇴근하는 모습">
+<img src="docs/images/demo-agents.gif" alt="Claude가 일을 나눠 서브에이전트 셋에게 전화하고, 엘리베이터로 온 서브에이전트들이 자료실과 서버실에서 일한 뒤 보고하고 퇴근하는 동안 활동 기록에 호출이 하나씩 쌓이는 모습">
 
 Panoptes는 AI 코딩 에이전트가 지금 무엇을 하는지 보여 줍니다. Claude Code와 Codex CLI가 내 컴퓨터에 남기는 세션 기록을 읽고, 작은 아이소메트릭 사무실의 캐릭터를 그대로 움직입니다.
 

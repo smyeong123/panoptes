@@ -45,6 +45,8 @@ Each tool call sends the character to a room. The mapping lives in `shared/rooms
 
 The lower half of the left panel lists what the session you're watching has done, newest first:
 
+<img src="images/activity-log.jpg" width="263" alt="Activity log: TodoWrite running, finished Bash, Edit and Read calls with durations, Plan, General and Explore chips on subagent calls, and a failed test run in red with its error">
+
 - one row per tool call, with the room's icon, the tool name and its target (a file name, a search pattern, a command's description),
 - a spinner and a running timer while the call is in progress, then ✓ or ✕ with how long it took,
 - the first lines of the error under a failed call,

@@ -10,7 +10,7 @@ An isometric office that moves along with your Claude Code sessions.
 
 </div>
 
-<img src="docs/images/demo-agents.gif" alt="Claude splits a task, phones three subagents who arrive by elevator, work in the Library and Server Room, report back and head home">
+<img src="docs/images/demo-agents.gif" alt="Claude splits a task, phones three subagents who arrive by elevator, work in the Library and Server Room, report back and head home, while the activity log lists each call">
 
 Panoptes shows what your AI coding agents are doing as you work. It reads the session logs that Claude Code and Codex CLI write on your machine, then animates characters in a small isometric office to match.
 
