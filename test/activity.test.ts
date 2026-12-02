@@ -38,12 +38,32 @@ describe('ActivityLog', () => {
     expect(glob).toMatchObject({ who: 'Explore', sub: true, agent: 'a1' });
   });
 
-  it('플러그인 서브에이전트(plugin:type)는 마지막 부분만, 팀메이트는 기록 파일 키로 찾는다', () => {
+  it('플러그인 서브에이전트(plugin:type)는 종류를 자르지 않고 둔다(캐릭터와 같은 옷 색). 팀메이트는 기록 파일 키로 찾는다', () => {
     const log = new ActivityLog();
     log.apply(ev({ k: 'spawn', toolUseId: 't1', subagentType: 'feature-dev:code-reviewer', description: 'review' }));
     log.apply(ev({ k: 'teammate', toolUseId: 't1', agentId: 'abc', name: 'rev' }));
     log.apply(tool('x1', 'Read', 'a.ts', { agent: 'agent:abc' }));
-    expect(tools(log)[0]).toMatchObject({ who: 'code-reviewer', sub: true, agent: 't1' });
+    expect(tools(log)[0]).toMatchObject({ who: 'feature-dev:code-reviewer', sub: true, agent: 't1' });
+  });
+
+  it('팀메이트 기록이 teammate보다 먼저 와도, 알게 되면 그 줄을 옮겨 턴 끝에 닫는다', () => {
+    const log = new ActivityLog();
+    log.apply(ev({ k: 'spawn', toolUseId: 't1', subagentType: 'Plan', description: 'plan' }));
+    log.apply(tool('x1', 'Read', 'a.ts', { agent: 'agent:abc', ts: 5 }));
+    expect(tools(log)[0]).toMatchObject({ who: 'Agent', agent: 'agent:abc' });
+    const v = log.version;
+    log.apply(ev({ k: 'teammate', toolUseId: 't1', agentId: 'abc', name: 'rev' }));
+    expect(log.version).toBeGreaterThan(v);
+    expect(tools(log)[0]).toMatchObject({ who: 'Plan', agent: 't1' });
+    log.apply(ev({ k: 'turnEnd', agent: 'agent:abc', ts: 9 }));
+    expect(tools(log)[0].end).toBe(9);
+  });
+
+  it('spawn보다 먼저 읽힌 서브에이전트 호출에도 종류를 붙인다', () => {
+    const log = new ActivityLog();
+    log.apply(tool('s1', 'Glob', 'src/**', { agent: 'a1' }));
+    log.apply(ev({ k: 'spawn', toolUseId: 'a1', subagentType: 'Explore', description: 'map' }));
+    expect(tools(log)[0]).toMatchObject({ who: 'Explore', sub: true });
   });
 
   it('설명이 도구 이름과 같으면 비우고, TodoWrite는 진행 상황을 쓴다', () => {

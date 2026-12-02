@@ -10,7 +10,7 @@ export interface ToolEntry {
   id: string;
   /** 에이전트 키('main' 또는 서브에이전트 키) */
   agent: string;
-  /** 누가 했는지: 'Claude', 'Codex' 또는 서브에이전트 종류(Explore, Plan…) */
+  /** 누가 했는지: 'Claude', 'Codex' 또는 서브에이전트 종류 그대로(Explore, feature-dev:code-reviewer…) */
   who: string;
   sub: boolean;
   name: string;
@@ -72,19 +72,26 @@ export class ActivityLog {
   apply(ev: OfficeEvent) {
     switch (ev.k) {
       case 'spawn': {
-        const type = ev.subagentType.split(':').pop() || ev.subagentType;
+        // 종류는 자르지 않고 둔다. 캐릭터와 같은 옷 색이 나오려면 lookFor에 같은 값을 넘겨야 한다.
+        const type = ev.subagentType;
         this.types.set(ev.toolUseId, type);
         const e = this.byId.get(ev.toolUseId);
         if (e) {
           e.target = type;
           e.label = ev.description;
-          this.version++;
         }
+        // spawn보다 먼저 읽힌 서브에이전트 호출에도 종류를 붙인다
+        this.retag(ev.toolUseId, ev.toolUseId);
+        this.version++;
         return;
       }
-      case 'teammate':
-        this.aliases.set(`agent:${ev.agentId}`, ev.toolUseId);
+      case 'teammate': {
+        const fileKey = `agent:${ev.agentId}`;
+        this.aliases.set(fileKey, ev.toolUseId);
+        // 팀메이트 기록이 이 이벤트보다 먼저 읽혔으면 그 줄들을 spawn id로 옮겨야 턴 끝에 닫힌다
+        if (this.retag(fileKey, ev.toolUseId)) this.version++;
         return;
+      }
       case 'prompt':
         if (ev.agent !== 'main') return;
         this.push({ kind: 'prompt', id: `p${++this.seq}`, text: ev.text, start: ev.ts });
@@ -122,6 +129,18 @@ export class ActivityLog {
         return;
       }
     }
+  }
+
+  /** from 키로 남은 줄을 to 키와 그 종류로 고친다. 고친 줄이 있으면 true. */
+  private retag(from: string, to: string): boolean {
+    let changed = false;
+    for (const e of this.byId.values()) {
+      if (e.agent !== from) continue;
+      e.agent = to;
+      e.who = this.types.get(to) ?? e.who;
+      changed = true;
+    }
+    return changed;
   }
 
   /** 아직 결과가 안 온 도구 호출 수 */
