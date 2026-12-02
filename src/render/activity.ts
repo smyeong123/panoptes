@@ -133,7 +133,11 @@ export class ActivityFeed {
     if (e.kind === 'prompt') {
       return `${icon}<div class="act-main"><div class="act-text" title="${esc(e.text)}">${esc(e.text)}</div></div><span class="act-time">${ago(now - e.start)}</span>`;
     }
-    const chip = (type: string) => `<span class="act-who" style="--who:${lookFor(type, 'sub').outfit}">${esc(type)}</span>`;
+    // 캐릭터 이름표와 같은 이름·옷 색 (general-purpose → General)
+    const chip = (type: string) => {
+      const look = lookFor(type, 'sub');
+      return `<span class="act-who" style="--who:${look.outfit}">${esc(look.tag)}</span>`;
+    };
     const who = e.sub ? chip(e.who) : '';
     const target = e.target ? chip(e.target) : '';
     // mcp__서버__도구는 길어서 이름 자리에 MCP만 쓴다. 서버·도구는 설명에 이미 있다.

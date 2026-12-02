@@ -48,7 +48,7 @@ The lower half of the left panel lists what the session you're watching has done
 - one row per tool call, with the room's icon, the tool name and its target (a file name, a search pattern, a command's description),
 - a spinner and a running timer while the call is in progress, then ✓ or ✕ with how long it took,
 - the first lines of the error under a failed call,
-- a colored chip with the subagent type on calls a subagent made, matching that subagent's outfit,
+- a chip on calls a subagent made, with the same name and outfit color as that subagent's name tag,
 - the subagent type and its task on `Agent` calls, and progress (`1/3 · current item`) on `TodoWrite`,
 - your prompts, so you can see which request each run of calls belongs to.
 
