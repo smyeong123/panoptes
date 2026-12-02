@@ -20,6 +20,7 @@ Each tool call sends the character to a room. The mapping lives in `shared/rooms
 
 - **Thinking:** Claude rests its chin on a hand, and the thinking summary shows in a cloud bubble. An empty summary shows just "…".
 - **Tool failure:** Claude breaks into a cold sweat and shows a red bubble.
+- Speech bubbles and name tags are drawn above the building, so furniture and room signs never cover them.
 
 ## Subagents
 

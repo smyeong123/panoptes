@@ -20,12 +20,17 @@ export function lookFor(type: string, role: 'main' | 'sub'): Look {
 }
 
 /** 발끝이 원점인 캐릭터 껍데기. 몸(.body3d)은 Scene이 매 프레임 다각형으로 채운다. */
-export function characterSvg(look: Look, role: 'main' | 'sub'): string {
+export function characterSvg(role: 'main' | 'sub'): string {
   return `
   <ellipse class="shadow" cx="0" cy="0" rx="11" ry="4.5"/>
   <g class="body3d"></g>
   ${role === 'main' ? '<text class="spark">✳</text>' : ''}
-  <g class="sweat"><path d="M11,-48 q2.5,4 0,6 q-2.5,-2 0,-6z" fill="#7cc8ff"/><path class="sweat-2" d="M-12,-44 q2,3.2 0,4.8 q-2,-1.6 0,-4.8z" fill="#7cc8ff"/></g>
+  <g class="sweat"><path d="M11,-48 q2.5,4 0,6 q-2.5,-2 0,-6z" fill="#7cc8ff"/><path class="sweat-2" d="M-12,-44 q2,3.2 0,4.8 q-2,-1.6 0,-4.8z" fill="#7cc8ff"/></g>`;
+}
+
+/** 이름표와 말풍선. 가구나 방 이름표에 가리지 않도록 Scene이 맨 위 층에 따로 둔다. */
+export function characterOverlaySvg(look: Look): string {
+  return `
   <foreignObject class="bubble-fo" x="-110" y="-160" width="220" height="104"><div class="bubble-wrap" xmlns="http://www.w3.org/1999/xhtml"><div class="bubble"></div></div></foreignObject>
   <text class="nametag" y="13">${esc(look.tag)}</text>`;
 }

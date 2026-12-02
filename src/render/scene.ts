@@ -2,7 +2,7 @@ import type { Room } from '../../shared/events.ts';
 import type { Agent, Office } from '../state/office.ts';
 import { t } from '../i18n.ts';
 import { buildFloor, roomLabels, VIEWBOX } from './building.ts';
-import { characterSvg, lookFor } from './character.ts';
+import { characterOverlaySvg, characterSvg, lookFor } from './character.ts';
 import { partsFor, pose3d } from './figure.ts';
 import { esc, iso, depthOf } from './iso.ts';
 import { Motion } from './motion.ts';
@@ -24,6 +24,8 @@ const FACING: Record<Room, number> = {
 
 interface CharView {
   g: SVGGElement;
+  /** 이름표·말풍선. 몸과 같은 자리에, 건물보다 위에 그린다. */
+  top: SVGGElement;
   body: SVGGElement;
   shadow: SVGEllipseElement;
   spark: SVGTextElement | null;
@@ -37,10 +39,28 @@ interface CharView {
   bubbleKey: string;
 }
 
+/** el을 layer 안에서 data-d(깊이) 순서에 맞는 자리로 옮긴다. 이미 맞으면 그대로 둔다. */
+function sortInto(layer: SVGGElement, el: SVGGElement, depth: number) {
+  const depthAt = (x: Element | null) => (x ? Number((x as SVGGElement).dataset.d) : NaN);
+  el.dataset.d = depth.toFixed(3);
+  const prev = depthAt(el.previousElementSibling);
+  const next = depthAt(el.nextElementSibling);
+  if (!(prev > depth) && !(next < depth)) return;
+  let before: Element | null = null;
+  for (const x of layer.children) {
+    if (x !== el && depthAt(x) > depth) {
+      before = x;
+      break;
+    }
+  }
+  layer.insertBefore(el, before);
+}
+
 /** 사무실 SVG. 정적인 건물은 한 번 그리고, 캐릭터만 매 프레임 옮긴다. */
 export class Scene {
   readonly svg: SVGSVGElement;
   private sceneLayer: SVGGElement;
+  private topLayer: SVGGElement;
   private fxLayer: SVGGElement;
   private boardLines: SVGGElement;
   private elevInd: SVGTextElement;
@@ -60,12 +80,14 @@ export class Scene {
         .map((i) => `<g class="prop-item" data-d="${i.d.toFixed(3)}">${i.svg}</g>`)
         .join('')}</g>
       <g class="labels">${b.labels}</g>
+      <g class="char-top"></g>
       <foreignObject class="bubble-fo user-fo" x="${b.anchors.user.sx - 110}" y="${b.anchors.user.sy - 100}" width="220" height="104">
         <div class="bubble-wrap" xmlns="http://www.w3.org/1999/xhtml"><div class="bubble user-bubble"></div></div>
       </foreignObject>
     </svg>`;
     this.svg = host.querySelector('svg')!;
     this.sceneLayer = this.svg.querySelector('.scene')!;
+    this.topLayer = this.svg.querySelector('.char-top')!;
     this.fxLayer = this.svg.querySelector('.fx')!;
     this.boardLines = this.svg.querySelector('#whiteboard-lines')!;
     this.elevInd = this.svg.querySelector('#elev-indicator')!;
@@ -89,7 +111,10 @@ export class Scene {
   }
 
   clearCharacters() {
-    for (const v of this.views.values()) v.g.remove();
+    for (const v of this.views.values()) {
+      v.g.remove();
+      v.top.remove();
+    }
     this.views.clear();
     this.fxLayer.replaceChildren();
   }
@@ -98,14 +123,19 @@ export class Scene {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', `char char-${a.role}`);
     const look = lookFor(a.type, a.role);
-    g.innerHTML = characterSvg(look, a.role);
+    g.innerHTML = characterSvg(a.role);
     this.sceneLayer.appendChild(g);
+    const top = document.createElementNS(NS, 'g');
+    top.setAttribute('class', 'char-label');
+    top.innerHTML = characterOverlaySvg(look);
+    this.topLayer.appendChild(top);
     return {
       g,
+      top,
       body: g.querySelector('.body3d')!,
       shadow: g.querySelector('.shadow')!,
       spark: g.querySelector('.spark'),
-      bubble: g.querySelector('.bubble')!,
+      bubble: top.querySelector('.bubble')!,
       parts: partsFor(look),
       motion: new Motion(a.key),
       polys: [],
@@ -175,27 +205,17 @@ export class Scene {
     this.fxLayer.appendChild(e);
   }
 
-  /** 깊이 순서가 바뀌었을 때만 DOM 위치를 옮긴다 */
+  /** 깊이 순서가 바뀌었을 때만 DOM 위치를 옮긴다. 이름표 층도 같은 순서로 둔다. */
   private place(v: CharView, depth: number) {
-    const depthAt = (el: Element | null) => (el ? Number((el as SVGGElement).dataset.d) : NaN);
-    v.g.dataset.d = depth.toFixed(3);
-    const prev = depthAt(v.g.previousElementSibling);
-    const next = depthAt(v.g.nextElementSibling);
-    if (!(prev > depth) && !(next < depth)) return;
-    let before: Element | null = null;
-    for (const el of this.sceneLayer.children) {
-      if (el !== v.g && depthAt(el) > depth) {
-        before = el;
-        break;
-      }
-    }
-    this.sceneLayer.insertBefore(v.g, before);
+    sortInto(this.sceneLayer, v.g, depth);
+    sortInto(this.topLayer, v.top, depth);
   }
 
   render(office: Office, now: number) {
     for (const [key, v] of this.views) {
       if (!office.agents.has(key)) {
         v.g.remove();
+        v.top.remove();
         this.views.delete(key);
       }
     }
@@ -207,7 +227,9 @@ export class Scene {
       }
       const at = office.drawPos(a);
       const p = iso(at.x, at.y);
-      v.g.setAttribute('transform', `translate(${p.sx.toFixed(1)},${p.sy.toFixed(1)}) scale(${CHAR_SCALE})`);
+      const at3 = `translate(${p.sx.toFixed(1)},${p.sy.toFixed(1)}) scale(${CHAR_SCALE})`;
+      v.g.setAttribute('transform', at3);
+      v.top.setAttribute('transform', at3);
       this.draw(v, a, office, now, p.sx, p.sy);
       this.place(v, depthOf(at.x, at.y) + 0.3);
 
@@ -217,6 +239,7 @@ export class Scene {
       if (cls !== v.pose) {
         v.pose = cls;
         v.g.setAttribute('class', cls);
+        v.top.setAttribute('class', `char-label${cls.includes(' gone') ? ' gone' : ''}`);
       }
       const bk = a.bubble ? `${a.bubble.kind}|${a.bubble.text}` : '';
       if (bk !== v.bubbleKey) {
