@@ -66,9 +66,9 @@ describe('ActivityLog', () => {
     expect(tools(log)[0]).toMatchObject({ who: 'Explore', sub: true });
   });
 
-  it('설명이 도구 이름과 같으면 비우고, TodoWrite는 진행 상황을 쓴다', () => {
+  it('설명이 도구 이름과 같으면 비우고, TodoWrite는 목록 전체의 진행 상황을 쓴다', () => {
     const log = new ActivityLog();
-    log.apply(tool('t1', 'TodoWrite', 'TodoWrite', { room: 'meeting', board: ['✔ Parser', '▶ Render', '□ Tests'] }));
+    log.apply(tool('t1', 'TodoWrite', 'TodoWrite', { room: 'meeting', board: ['✔ Parser', '▶ Render'], todos: { done: 1, total: 3, current: 'Render' } }));
     log.apply(tool('t2', 'EnterPlanMode', 'EnterPlanMode', { room: 'meeting' }));
     const [plan, todo] = tools(log);
     expect(todo.label).toBe('1/3 · Render');

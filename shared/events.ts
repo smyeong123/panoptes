@@ -9,7 +9,18 @@ interface Base {
 }
 
 export type OfficeEvent =
-  | (Base & { k: 'tool'; id: string; name: string; room: Room; label: string; git?: boolean; board?: string[]; call?: boolean })
+  | (Base & {
+      k: 'tool';
+      id: string;
+      name: string;
+      room: Room;
+      label: string;
+      git?: boolean;
+      board?: string[];
+      call?: boolean;
+      // TodoWrite: 목록 전체의 진행 상황. board는 화이트보드용이라 7줄에서 자른다.
+      todos?: { done: number; total: number; current?: string };
+    })
   | (Base & { k: 'toolDone'; id: string; error: boolean; errText?: string; async?: boolean })
   | (Base & { k: 'think'; text: string })
   | (Base & { k: 'say'; text: string })

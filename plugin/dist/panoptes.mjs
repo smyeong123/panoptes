@@ -151,6 +151,15 @@ function summarize(name, input) {
   if (name.startsWith("mcp__")) return name.split("__").slice(1).join(" \xB7 ");
   return name;
 }
+function todoProgress(name, input) {
+  if (name !== "TodoWrite" || !Array.isArray(input?.todos)) return void 0;
+  const cur = input.todos.find((t) => t?.status === "in_progress");
+  return {
+    done: input.todos.filter((t) => t?.status === "completed").length,
+    total: input.todos.length,
+    ...cur ? { current: clip(cur.content, 40) } : {}
+  };
+}
 function boardLines(name, input) {
   if (name === "TodoWrite" && Array.isArray(input?.todos)) {
     const mark = { completed: "\u2714", in_progress: "\u25B6", pending: "\u25A1" };
@@ -244,6 +253,7 @@ function parseLine(line, agent = "main") {
           label: summarize(name, input),
           git: isGit(name, input) || void 0,
           board: boardLines(name, input),
+          todos: todoProgress(name, input),
           ...handoff !== null ? { room: "desk", call: true } : {}
         });
         if (handoff !== null) {

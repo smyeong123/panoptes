@@ -62,7 +62,14 @@ describe('parseLine', () => {
         },
       ]),
     );
-    expect(ev).toMatchObject({ room: 'meeting', board: ['✔ 파서', '▶ 렌더'] });
+    expect(ev).toMatchObject({ room: 'meeting', board: ['✔ 파서', '▶ 렌더'], todos: { done: 1, total: 2, current: '렌더' } });
+  });
+
+  it('TodoWrite 진행 상황은 화이트보드가 자른 7줄이 아니라 목록 전체로 센다', () => {
+    const todos = Array.from({ length: 10 }, (_, i) => ({ content: `할 일 ${i + 1}`, status: i < 2 ? 'completed' : i === 8 ? 'in_progress' : 'pending' }));
+    const [ev] = parseLine(asst([{ type: 'tool_use', id: 't5', name: 'TodoWrite', input: { todos } }]));
+    expect((ev as { board: string[] }).board).toHaveLength(7);
+    expect(ev).toMatchObject({ todos: { done: 2, total: 10, current: '할 일 9' } });
   });
 
   it('비어 있는 thinking도 생각 이벤트가 된다', () => {

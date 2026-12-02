@@ -52,6 +52,17 @@ function summarize(name: string, input: any): string {
   return name;
 }
 
+// TodoWrite 목록 전체의 진행 상황(활동 기록용). 화이트보드는 7줄에서 자르므로 따로 센다.
+function todoProgress(name: string, input: any): { done: number; total: number; current?: string } | undefined {
+  if (name !== 'TodoWrite' || !Array.isArray(input?.todos)) return undefined;
+  const cur = input.todos.find((t: any) => t?.status === 'in_progress');
+  return {
+    done: input.todos.filter((t: any) => t?.status === 'completed').length,
+    total: input.todos.length,
+    ...(cur ? { current: clip(cur.content, 40) } : {}),
+  };
+}
+
 // 회의실 화이트보드에 쓸 줄
 function boardLines(name: string, input: any): string[] | undefined {
   if (name === 'TodoWrite' && Array.isArray(input?.todos)) {
@@ -166,6 +177,7 @@ export function parseLine(line: string, agent = 'main'): OfficeEvent[] {
           label: summarize(name, input),
           git: isGit(name, input) || undefined,
           board: boardLines(name, input),
+          todos: todoProgress(name, input),
           ...(handoff !== null ? { room: 'desk' as const, call: true } : {}),
         });
         if (handoff !== null) {

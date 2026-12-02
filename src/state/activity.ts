@@ -151,11 +151,7 @@ export class ActivityLog {
 
 /** 줄에 쓸 설명. 도구 이름과 같으면 비우고, TodoWrite는 진행 상황(2/5 · 지금 하는 일)을 쓴다. */
 function labelOf(ev: Extract<OfficeEvent, { k: 'tool' }>): string {
-  if (ev.name === 'TodoWrite' && ev.board?.length) {
-    const done = ev.board.filter((l) => l.startsWith('✔')).length;
-    const cur = ev.board.find((l) => l.startsWith('▶'));
-    return `${done}/${ev.board.length}${cur ? ` · ${cur.slice(2)}` : ''}`;
-  }
+  if (ev.todos) return `${ev.todos.done}/${ev.todos.total}${ev.todos.current ? ` · ${ev.todos.current}` : ''}`;
   return ev.label === ev.name ? '' : ev.label;
 }
 
