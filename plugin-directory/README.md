@@ -12,8 +12,8 @@ Install the Panoptes command by following [Install the command](https://github.c
 
 | Command | What it does |
 |---|---|
-| `/panoptes:open` | Starts Panoptes if it isn't running, then opens http://127.0.0.1:4317 in your browser |
-| `/panoptes:stop` | Stops it |
+| `/panoptes-office:open` | Starts Panoptes if it isn't running, then opens http://127.0.0.1:4317 in your browser |
+| `/panoptes-office:stop` | Stops it |
 
 Both commands run only when you type them, and Claude Code asks before each one runs. Panoptes keeps running in the background after the command returns, and stops by itself after 30 minutes with no page open.
 
