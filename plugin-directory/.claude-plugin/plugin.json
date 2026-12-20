@@ -1,5 +1,6 @@
 {
-  "name": "panoptes",
+  "name": "panoptes-office",
+  "displayName": "Panoptes Office",
   "version": "0.2.1",
   "description": "Watch your Claude Code and Codex sessions as characters in an isometric office, in your browser. Needs the Panoptes command installed.",
   "author": {

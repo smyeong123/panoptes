@@ -2,12 +2,12 @@
 
 Panoptes ships as a Claude Code plugin, so you can start it from a session without cloning the repo. The plugin is a launcher: it starts the same local server as `npm start` and opens the same page in your browser.
 
-There are two editions with the same two commands:
+There are two editions. They have the same two commands under different plugin names:
 
-| Edition | Folder | Where it's listed | Holds the program? |
-|---|---|---|---|
-| Self-contained | `plugin/` | this repo's own marketplace | Yes. Nothing else to install |
-| Directory | `plugin-directory/` | the official plugin directory | No. It runs the `panoptes` command, which you install from npm |
+| Edition | Folder | Plugin name | Where it's listed | Holds the program? |
+|---|---|---|---|---|
+| Self-contained | `plugin/` | `panoptes` | this repo's own marketplace | Yes. Nothing else to install |
+| Directory | `plugin-directory/` | `panoptes-office` | the official plugin directory | No. It runs the `panoptes` command, which you install from npm |
 
 Install one or the other. This page describes the self-contained edition first. The [directory edition](#directory-edition) and the [`panoptes` command](#the-panoptes-command) have their own sections.
 
@@ -92,6 +92,7 @@ It is the same file the self-contained plugin runs (`plugin/dist/panoptes.mjs`),
 
 The official plugin directory accepts code files, and pre-approved tools beyond Read, Grep, Glob and LS, only from Verified organizations. `plugin-directory/` is an edition that meets those rules: it holds only Markdown, JSON and the icon.
 
+- It's named `panoptes-office` and shown as Panoptes Office, so its commands are `/panoptes-office:open` and `/panoptes-office:stop`. The directory refused the name `panoptes` because another organization's plugin already has it. The new name matches the npm package.
 - Its skills run `panoptes open` and `panoptes stop`, so the [`panoptes` command](#the-panoptes-command) has to be installed first. If it isn't, the skill says so and links to the install steps. It never installs anything itself.
 - It pre-approves no tools, so Claude Code asks before each run.
 - Keep it free of code, `allowed-tools`, `${...}` paths and package-manager command lines, or the directory will refuse it. Install steps belong in the main README, which the skills link to.
@@ -140,5 +141,7 @@ Users of the self-contained edition get the new version with `claude plugin upda
 Plugins are submitted at [claude.ai/directory/manage](https://claude.ai/directory/manage), with `plugin-directory` as the plugin path. Submit the [directory edition](#directory-edition), not `plugin/`: the directory refuses the bundled program from an organization that isn't Verified. Check it first with `claude plugin validate plugin-directory --strict --profile directory`. That covers part of what the directory checks, and the directory also runs its own safety scan and policy review.
 
 The directory asks how the plugin handles data. The answers that match [PRIVACY.md](../PRIVACY.md) are: it reads personal data but doesn't store it (session logs can contain anything you typed), it sends nothing to other services, nothing is retained, and it isn't intended for users under 18. Both plugin manifests carry `privacyPolicyUrl`, which the directory looks for when a plugin reads personal data. If you change what Panoptes reads, stores or sends, update PRIVACY.md and SECURITY.md in the same change.
+
+The directory refuses a `name` or `displayName` that matches another organization's plugin, ignoring letter case, spaces, punctuation and look-alike characters. The local validator doesn't check this. To rename a plugin that has never gone live, withdraw the submission under Settings first, then change `name` and submit again. Once a version has gone live, change only `displayName`.
 
 The icon can only be set once, the first time the plugin is saved or submitted there. Check `plugin-directory/.claude-plugin/icon.png` before you submit.

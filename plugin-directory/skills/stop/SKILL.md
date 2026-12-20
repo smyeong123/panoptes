@@ -1,6 +1,6 @@
 ---
 name: stop
-description: Stop the Panoptes server that /panoptes:open started.
+description: Stop the Panoptes server that /panoptes-office:open started.
 disable-model-invocation: true
 ---
 
